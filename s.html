@@ -1,0 +1,38 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>كشف حساب — قَيْد</title><style>:root{--bg:#f7f6f2;--fg:#1d2420;--mut:#5c665f;--acc:#0f6b4f;--card:#fff;--line:#e2e0d8;--debt:#a94436;--pay:#0f6b4f}@media(prefers-color-scheme:dark){:root{--bg:#121614;--fg:#e9ece9;--mut:#9aa59e;--acc:#5fc9a3;--card:#1a201d;--line:#2a322e;--debt:#e08a7e;--pay:#5fc9a3}}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}main{max-width:640px;margin:0 auto;padding:24px 16px 48px}h1{font-size:1.35rem;margin:0;color:var(--acc)}.mut{color:var(--mut);font-size:.9rem}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}.bal{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:1.15rem;font-weight:700}.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}.amt{font-weight:700;white-space:nowrap;direction:ltr}.debt{color:var(--debt)}.pay{color:var(--pay)}footer{margin-top:28px;font-size:.85rem;color:var(--mut);text-align:center}.err{color:var(--debt);font-weight:700}</style></head><body><main>
+<div id="app"><p class="mut">جارٍ تحميل الكشف…</p></div>
+<footer>كشف للاطلاع فقط من تطبيق <b>قَيْد</b>. لأي استفسار تواصل مع المتجر.</footer>
+</main><script>
+(function(){
+var URL_='https://bdzswwmolueajbkhgzeq.supabase.co/rest/v1/rpc/get_customer_portal_statement';
+var KEY='sb_publishable_odM_4G5SW9qKXMfWtuQ7_Q_Q4HlCeXh';
+var app=document.getElementById('app');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fail(m){app.innerHTML='<div class="card"><p class="err">'+esc(m)+'</p></div>';}
+var cur={YER:'ريال يمني',SAR:'ريال سعودي',USD:'دولار',AED:'درهم',OMR:'ريال عماني'};
+var types={DEBT:['دين','debt'],PAYMENT:['سداد','pay'],DISCOUNT:['خصم','pay'],REVERSAL:['قيد عكسي',''],TRANSFER_IN:['تحويل وارد',''],TRANSFER_OUT:['تحويل صادر',''],BARTER:['مقايضة','']};
+function num(n){var v=Number(n);if(!isFinite(v))return esc(n);return v.toLocaleString('en-US',{maximumFractionDigits:2});}
+function day(d){try{return new Date(d).toLocaleDateString('ar',{year:'numeric',month:'long',day:'numeric'});}catch(e){return esc(d);}}
+var t=new URLSearchParams(location.search).get('t')||'';
+if(!/^[0-9a-f-]{36}$/i.test(t)){fail('الرابط غير صحيح. اطلب من المتجر رابطاً جديداً.');return;}
+fetch(URL_,{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:t})})
+.then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
+.then(function(res){
+ if(!res.ok){fail((res.j&&res.j.message)||'تعذّر فتح الكشف. حاول لاحقاً.');return;}
+ var d=res.j||{};var h='';
+ h+='<h1>كشف حساب '+esc(d.customer_name)+'</h1>';
+ if(d.store_name)h+='<p class="mut">لدى '+esc(d.store_name)+'</p>';
+ h+='<div class="card"><p class="mut" style="margin:0 0 4px">الرصيد الحالي</p>';
+ var bs=d.balances||[];
+ if(!bs.length)h+='<div class="bal"><span>لا يوجد رصيد</span></div>';
+ bs.forEach(function(b){var v=Number(b.balance);h+='<div class="bal"><span>'+(v>0?'عليك':(v<0?'لك':'مسدَّد'))+'</span><span class="amt '+(v>0?'debt':'pay')+'">'+num(Math.abs(v))+' '+esc(cur[b.currency]||b.currency)+'</span></div>';});
+ h+='</div><div class="card"><p class="mut" style="margin:0 0 4px">المعاملات</p>';
+ var ts=d.transactions||[];
+ if(!ts.length)h+='<p class="mut">لا توجد معاملات.</p>';
+ ts.forEach(function(x){var ty=types[x.type]||[x.type,''];h+='<div class="row"><div><b>'+esc(ty[0])+'</b><div class="mut">'+day(x.date)+(x.voucher_no?' · '+esc(x.voucher_no):'')+'</div></div><div class="amt '+ty[1]+'">'+num(x.original_amount)+' '+esc(cur[x.currency]||x.currency)+'</div></div>';});
+ h+='</div>';
+ if(d.generated_at)h+='<p class="mut" style="text-align:center">محدَّث حتى '+day(d.generated_at)+'</p>';
+ app.innerHTML=h;
+})
+.catch(function(){fail('تعذّر الاتصال. تحقق من الإنترنت وأعد فتح الرابط.');});
+})();
+</script></body></html>
